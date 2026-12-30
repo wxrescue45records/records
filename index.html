@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;connect-src 'self' https://api.github.com;img-src 'self' data:;worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="Mark's Records"><meta name="theme-color" content="#ff6a13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2317120e'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ff6a13'/%3E%3Ccircle cx='32' cy='32' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<title>Mark's Records</title>
+<meta name="claude:search" content="A catalog for a vinyl record collection. Search by artist to see every record by that artist, or search by details such as category, condition, year, vinyl color and copies. Add, edit and delete records, paste in a typed list, and download a CSV. Bright orange header with a large black LP; a record inventory or discography tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110e);--ink:light-dark(#17120e,#f6efe9);--mute:light-dark(#645a52,#b5a89d);--line:light-dark(#ddd5ce,#3a312b);--field:light-dark(#fff,#211a16);--or:#ff6a13;--soft:light-dark(#fff0e6,#2c1c11);--bad:light-dark(#b3201a,#ff9088)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:auto;padding-inline:max(16px,4vw)}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:800;font-stretch:115%;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;padding:0 16px;border-radius:999px;font-weight:650}
+.dark{background:var(--ink);color:var(--bg)}.line{box-shadow:inset 0 0 0 1.5px var(--ink)}.bad{color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:46px;background:var(--field);border:1.5px solid var(--mute);border-radius:8px;padding:8px 12px}
+label{display:block;font-size:14px;font-weight:600}label>input,label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}.ck input{width:22px;height:22px;margin:0;accent-color:var(--or)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>.view #add,.view #tools,.view #empty{display:none!important}.view .recs button{cursor:default}
+#sm{padding:10px 14px;margin-top:14px;background:var(--soft);border-radius:8px}#key{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}#key p{margin-bottom:10px}#kf{display:flex;gap:10px;align-items:end;margin-top:14px;flex-wrap:wrap}#kf label{flex:1 1 220px}
+#al2 h2{font-size:22px;margin-top:22px}#al2 .no{font-size:28px;margin-top:20px}#al2 .no+p{color:var(--mute);margin-top:4px}.locked main{display:none}#lock{display:none;max-width:440px;padding-block:30px}.locked #lock{display:block}#lock h2{font-size:26px;margin-bottom:8px}#lock form{display:grid;gap:12px;margin-top:16px}
+</style>
+</head><body>
+<style>
+header{background:var(--or);color:#17120e;overflow:hidden}
+header .w{position:relative;min-height:210px;display:flex;flex-direction:column;justify-content:center;padding-block:26px}
+h1{font-size:clamp(34px,6vw,52px);max-width:6.2em}
+header p{margin-top:12px;font-weight:600;max-width:11em}
+.lp{position:absolute;right:-90px;top:-22px;width:270px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ff6a13 0 3%,#17120e 3.2% 3.8%,#ffe9da 4% 23%,#17120e 23.5% 26%,transparent 26%),conic-gradient(from 20deg,#fff0 0 8%,#ffffff38 13%,#fff0 19% 56%,#ffffff2e 63%,#fff0 70%),repeating-radial-gradient(circle,#17120e 0 3px,#2f2721 3.6px 4.2px)}
+@media(min-width:700px){.lp{right:5%;width:360px;top:-40px}}
+</style>
+<header><div class="w"><div class="lp" aria-hidden="true"></div><h1>Mark's Records</h1><p id="sum">Loading your records</p></div></header>
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-top:10px}
+.tabs button{border-radius:0;padding:0 12px;min-height:52px;color:var(--mute);border-bottom:4px solid transparent}
+.tabs [aria-selected=true]{color:var(--ink);border-color:var(--or)}
+main{padding-block:0 110px}section{padding-top:18px}
+#artists{list-style:none;margin:12px 0 0;padding:0}
+#artists button{width:100%;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line);font-size:18px}
+#artists small{display:block;color:var(--mute);font-weight:400;font-size:14px}#artists b{font-size:24px;font-weight:800;font-stretch:115%}
+#who{margin-top:14px}#who h2{font-size:30px;margin:8px 0 4px}#who p,.count{color:var(--mute)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f .all{grid-column:1/-1}
+@media(min-width:760px){.f{grid-template-columns:repeat(4,minmax(0,1fr))}#dform .all{grid-column:span 2}}
+.count{display:flex;justify-content:space-between;align-items:center;margin-top:10px;min-height:44px}
+.recs{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));column-gap:36px}
+.recs button{width:100%;display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;text-align:left;padding:10px 0;border-radius:0;border-bottom:1px solid var(--line);font-weight:400;height:100%}
+.recs strong{display:block;font-weight:650;line-height:1.25}.recs span{color:var(--mute);font-size:14px}.recs em{font-style:normal;color:var(--ink);background:var(--soft);padding:1px 7px;border-radius:4px}
+.recs .mi{background:var(--bad);color:var(--bg);font-weight:600}.recs .y{font-weight:700;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.d{width:46px;height:46px;border-radius:50%;--c:#1d1916;background:radial-gradient(circle,#fff 0 5%,var(--or) 6% 34%,transparent 35%),repeating-radial-gradient(circle,var(--c) 0 2px,color-mix(in srgb,var(--c),#fff 16%) 2.6px 3px);box-shadow:0 0 0 1px var(--line)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.cats button{padding:0 14px;box-shadow:inset 0 0 0 1.5px var(--mute)}.cats small{font-size:14px;font-weight:400;margin-left:4px}.cats [aria-pressed=true]{background:var(--or);color:#17120e;box-shadow:none}
+.empty{padding:28px 0;max-width:34em}.empty p{margin:6px 0 14px}
+#tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+#add{position:fixed;right:max(16px,4vw);bottom:18px;min-height:54px;padding:0 24px;box-shadow:0 4px 16px #0005;z-index:2}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px;z-index:3}
+#toast button{color:inherit;text-decoration:underline}
+</style>
+<div id="lock" class="w" style="margin:0 auto"><h2>Enter the passcode</h2><p>You only do this once on each device.</p><form onsubmit="unlock(event)"><label for="li">Passcode<input id="li" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="lb" class="dark">Open the collection</button></form><p id="lm" class="msg" role="alert" style="margin-top:10px"></p></div>
+<main class="w">
+<p id="sm" role="status" hidden></p>
+<div class="tabs" role="tablist"><button role="tab" id="t-artist" aria-controls="p-artist">Search</button><button role="tab" id="t-details" aria-controls="p-details">By details</button></div>
+<p id="err" class="bad" role="alert" hidden style="padding-top:14px"></p>
+<section id="p-artist" role="tabpanel" aria-labelledby="t-artist">
+<label for="qa">Artist or album<input id="qa" type="search" autocomplete="off" placeholder="Do we already have it?"></label>
+<div id="who" hidden><button id="back" class="line">All artists</button><h2 id="wn"></h2><p id="ws"></p><ul class="recs" id="ra"></ul></div>
+<ul id="artists"></ul>
+<div id="al2" aria-live="polite"></div>
+</section>
+<section id="p-details" role="tabpanel" aria-labelledby="t-details" hidden>
+<div class="cats" id="cats" role="group" aria-label="Category"></div>
+<form id="dform" class="f">
+<label class="all">Title, artist or notes<input id="q" type="search" autocomplete="off"></label>
+<label>Condition<select id="fc"></select></label>
+<label>Vinyl color<select id="fv"></select></label>
+<label>Year from<input id="y1" inputmode="numeric" maxlength="4" placeholder="1959"></label>
+<label>Year to<input id="y2" inputmode="numeric" maxlength="4" placeholder="1987"></label>
+<label class="all">Sort by<select id="so"><option value="artist">Artist</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="title">Title</option></select></label>
+<label class="ck"><input type="checkbox" id="fd">More than one copy</label>
+<label class="ck"><input type="checkbox" id="fk">Needs a check</label>
+<label class="ck"><input type="checkbox" id="fi">Missing</label>
+</form>
+<div class="count"><span id="dn" aria-live="polite"></span><button id="clr" type="button">Clear</button></div>
+<ul class="recs" id="rd"></ul><button id="more" class="line" hidden style="margin-top:16px">Show more</button>
+</section>
+<div id="empty" class="empty" hidden><h2>No records yet</h2><p>Add one at a time, or paste in the list you already typed up.</p></div>
+<div id="tools"><button id="paste" class="line" disabled>Paste a list</button><button id="csv" class="line" hidden>Download as CSV</button></div>
+<div id="key"><p id="ks"></p><button id="kb" class="line" onclick="keyToggle()"></button>
+<form id="kf" hidden onsubmit="keySave(event)"><label for="ki">Editing key<input id="ki" type="password" autocomplete="off"></label><button class="dark">Turn on</button></form><p id="km" role="status" style="margin-top:10px"></p></div>
+</main>
+<button id="add" class="dark" disabled>Add a record</button>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<style>
+dialog{border:0;padding:0;width:min(560px,100vw);max-width:100vw;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
+@media(min-width:600px){dialog{margin:auto;border-radius:18px}}
+dialog::backdrop{background:#000a}dialog form{padding:20px 18px 0}dialog h2{font-size:26px;margin-bottom:16px}
+.act{position:sticky;bottom:0;background:var(--bg);padding:14px 0 18px;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}.act .dark{flex:1}
+.hint{font-size:14px;color:var(--mute);font-weight:400}.msg{color:var(--bad);font-weight:600}
+#pp{max-height:210px;overflow:auto;font-size:14px;margin-top:10px}#pp div{padding:5px 0;border-bottom:1px solid var(--line)}
+</style>
+<dialog id="ed" aria-labelledby="eh"><form id="ef" novalidate><h2 id="eh"></h2><div class="f" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<label class="all">Artist<input id="e-artist" list="al" maxlength="120" autocomplete="off"><datalist id="al"></datalist><span class="hint">Leave blank for compilations</span></label>
+<label class="all">Title<input id="e-title" maxlength="200" autocomplete="off"></label>
+<label>Year<input id="e-year" inputmode="numeric" maxlength="4"></label>
+<label>Condition<select id="e-cond"></select></label>
+<label>Category<select id="e-cat"></select></label>
+<label>Copies<input id="e-copies" inputmode="numeric" maxlength="3"></label>
+<label class="all">Vinyl color<select id="e-color"></select></label>
+
+<label class="all">Notes<textarea id="e-notes" rows="2" maxlength="500"></textarea></label>
+<label class="ck"><input type="checkbox" id="e-missing">Missing</label>
+<label class="ck"><input type="checkbox" id="e-check">Needs a check</label></div>
+<p class="msg" id="em" role="alert"></p>
+<div class="act"><button class="dark" id="save">Save</button><button type="button" class="line" data-x>Cancel</button><button type="button" class="bad" id="del">Delete</button></div></form></dialog>
+<dialog id="pd" aria-labelledby="ph"><form id="pf"><h2 id="ph">Paste a list</h2>
+<label style="margin-bottom:12px">Category<select id="pc"></select></label>
+<label>Your list<textarea id="pt" rows="8" placeholder="EURYTHMICS&#10;Touch-1983-good&#10;Sweet Dreams-1983-good"></textarea></label>
+<p class="hint" style="margin-top:6px">Artist names in capitals on their own line, then one record per line as title, year, condition. Compilations need no artist line.</p>
+<div id="pp"></div><p class="msg" id="pm" role="alert"></p>
+<div class="act"><button class="dark" id="ps" disabled>Add records</button><button type="button" class="line" data-x>Close</button></div></form></dialog>
+<script>{
+// Shared web version. records.json in this site's GitHub repository is the one list. It is encrypted: a device needs the passcode once to read it;
+// a device that has the editing key (kept only in that browser) writes to it. A copy stays on the device for when there is no signal.
+const $=i=>document.getElementById(i),OWNER=location.hostname.split('.')[0],REPO=location.pathname.split('/')[1]||location.hostname,API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+const get=k=>{try{return localStorage.getItem('mr-'+k)}catch{return null}},put=(k,v)=>{try{v==null?localStorage.removeItem('mr-'+k):localStorage.setItem('mr-'+k,v)}catch{}};
+let key=get('key'),cur=null,cb=null,chain=Promise.resolve(),last=0;
+const mode=()=>{window.VIEW=!key;document.documentElement.classList.toggle('view',!key);$('ks').textContent=key?'This device can add and change records.':'This device can look things up but not change anything.';$('kb').textContent=key?'Turn off editing here':'Turn on editing here';$('kf').hidden=true};
+const b64=b=>{let o='';b=new Uint8Array(b);for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)},un=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt());
+const pipe=(b,s)=>new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer(),sealed=x=>x&&x.v===1&&x.data&&x.iv&&x.salt;
+let lk=null,wait=null; // the unlocking key made from the passcode, and a list waiting for it
+const useKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function open1(x,k=lk){return JSON.parse(new TextDecoder().decode(await pipe(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(x.iv)},k,un(x.data)),new DecompressionStream('gzip'))))}
+async function seal(p,salt){const iv=crypto.getRandomValues(new Uint8Array(12)),z=await pipe(new TextEncoder().encode(JSON.stringify(p)),new CompressionStream('gzip'));return{v:1,salt,iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},lk,z))}}
+const lock=(x,m)=>{lk=null;put('unlock',null);wait=x;document.documentElement.classList.add('locked');$('sum').textContent='Private collection';$('lm').textContent=m||''};
+async function unseal(x){if(!sealed(x))return null;if(!lk){const s=get('unlock');if(s)try{lk=await useKey(un(s))}catch{}}
+  if(!lk){lock(x);return'locked'}try{return await open1(x)}catch{lock(x,'The passcode has changed. Enter the new one.');return'locked'}}
+window.unlock=async e=>{e.preventDefault();const p=$('li').value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(!p)return;if(!wait){$('lm').textContent='No connection yet. Try again in a moment.';refresh().catch(()=>{});return}$('lm').textContent='Checking';$('lb').disabled=true;
+  try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']),raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(wait.salt),iterations:600000},base,256),k=await useKey(raw),x=await open1(wait,k);
+    lk=k;put('unlock',b64(raw));$('li').value='';$('lm').textContent='';document.documentElement.classList.remove('locked');show(x)}
+  catch{$('lm').textContent='That passcode did not work. Check the words and try again.'}$('lb').disabled=false};
+const good=x=>x&&x.shelves&&Object.keys(x.shelves).length===16;
+const show=(x,note)=>{if(good(x)&&(!cur||x.rev>=cur.rev)){cur=x;put('list',JSON.stringify(x))}$('sm').textContent=note||'';$('sm').hidden=!note;if(cur)cb?.({metadata:{fromCache:false},docs:Object.keys(cur.shelves).map(id=>({id,data:()=>cur.shelves[id]}))})};
+const head=(raw)=>({Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json',...(key?{Authorization:'Bearer '+key}:{})});
+const file=API+'/contents/records.json';
+async function refresh(){last=Date.now();let best=null;
+  for(const f of[()=>fetch(file,{headers:head(true),cache:'no-store'}),()=>fetch('records.json?t='+Date.now(),{cache:'no-store'})])
+    try{const r=await f();if(r.status===401&&key){dropKey('The editing key no longer works. Make a new one on GitHub and add it below.');}if(r.ok){const x=await unseal(await r.json());if(x==='locked')return;if(good(x)){best=x;break}}}catch{}
+  if(best)return show(best);
+  if(cur)return show(null,'No connection, so this is the list saved on this device'+(cur.rev?' from '+new Date(cur.rev).toLocaleDateString('en-US',{month:'long',day:'numeric'}):'')+'.');
+  throw Error('none')}
+const oops=(code,msg)=>Object.assign(Error(msg),{code,msg});
+const dropKey=m=>{key=null;put('key',null);mode();$('km').textContent=m};
+const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)},dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt()));
+async function commit(part){
+  if(!key)throw oops('invalid_argument','Editing is turned off on this device.');
+  for(let t=0;t<4;t++){
+    let r,j;try{r=await fetch(file,{headers:head(false),cache:'no-store'})}catch{throw oops('unavailable','No connection, so this was not saved. Try again when you are online.')}
+    if(r.status===401){dropKey('The editing key no longer works. Make a new one on GitHub and add it below.');throw oops('invalid_argument','The editing key no longer works, so this was not saved.')}
+    if(!r.ok)throw oops('failed','GitHub did not answer properly, so this was not saved. Try again in a minute.');
+    j=await r.json();let x,box;try{box=JSON.parse(dec(j.content));x=await unseal(box)}catch{}if(x==='locked')throw oops('invalid_argument','Enter the passcode again first.');if(!good(x))throw oops('failed','The shared list could not be read, so nothing was changed.');
+    for(const[id,p]of Object.entries(part)){const s=x.shelves['s'+id[0]].r;if(p.gone)delete s[id];else{s[id]={...s[id],...p};delete s[id].gone}}
+    x.rev=Math.max(Date.now(),(x.rev||0)+1);
+    try{r=await fetch(file,{method:'PUT',headers:{...head(false),'Content-Type':'application/json'},body:JSON.stringify({message:'Update records',content:enc(JSON.stringify(await seal(x,box.salt))),sha:j.sha})})}catch{throw oops('unavailable','The connection dropped. Check whether this saved, then try again.')}
+    if(r.ok)return show(x);
+    if(r.status===409||r.status===422){await new Promise(z=>setTimeout(z,400*(t+1)));continue}
+    if(r.status===403||r.status===404)throw oops('invalid_argument','This key is not allowed to save. It needs Contents set to Read and write for this repository.');
+    throw oops('failed','GitHub did not accept the change. Try again in a minute.')}
+  throw oops('failed','Someone else was saving at the same time. Try again.')}
+const db={doc:()=>({update:d=>{const p=chain.then(()=>commit(d.r));chain=p.catch(()=>{});return p}}),
+  collection:()=>({onSnapshot(n,bad){cb=n;try{const c=JSON.parse(get('list'));if(good(c)&&get('unlock'))show(c)}catch{}refresh().catch(()=>bad?.())}})};
+const again=()=>{if(!document.hidden&&cb&&Date.now()-last>60000)refresh().catch(()=>{})};document.addEventListener('visibilitychange',again);addEventListener('online',()=>{last=0;again()});
+window.keyToggle=()=>{if(key){dropKey('Editing is off on this device.')}else{$('kf').hidden=!$('kf').hidden;$('km').textContent='';if(!$('kf').hidden)$('ki').focus()}};
+window.keySave=async e=>{e.preventDefault();const k=$('ki').value.trim();if(!k)return;$('km').textContent='Checking the key';
+  try{const r=await fetch(API,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+k},cache:'no-store'});
+    if(!r.ok){$('km').textContent='GitHub did not accept that key. Copy it again and make sure it covers this repository.';return}
+    key=k;put('key',k);$('ki').value='';mode();$('km').textContent=get('key')?'Editing is on. Add a record is at the bottom right.':'Editing is on until you close this page, because this browser is not keeping settings.';refresh().catch(()=>{})}
+  catch{$('km').textContent='No connection. Try again when you are online.'}};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain'}));a.download=filename;document.body.append(a);a.click();a.remove()}}:null};
+mode();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script>
+<script id="core">
+const CATS=['Main','Blues & Jazz','Compilation','Extra','B-List'];
+const CONDS=['Sealed','New','Excellent','Good +','Good','Good to fair','Fair','Fair to poor','Poor','Not playable'];
+const COLORS={Black:'#1d1916',Blue:'#2459c9',Red:'#c3201f',Yellow:'#e8bd12',Green:'#2b8a45',Orange:'#e0701a',Purple:'#6d3bb0',Pink:'#e0619a',White:'#dcd8d2',Clear:'#a9b6bd',Gold:'#b98a2a','Picture disc':'#5a7f88'};
+const plain=s=>String(s??'').replace(/[‘’`´]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+// The one definition of a valid record: used by the form, pasted lists and anything read back.
+function clean(r){
+  const t=(v,n)=>plain(v).slice(0,n),y=t(r.year,9),c=t(r.copies,9),o={artist:t(r.artist,120),title:t(r.title,200),year:null,condition:CONDS.includes(r.condition)?r.condition:'',copies:1,color:Object.hasOwn(COLORS,r.color)?r.color:'Black',category:CATS.includes(r.category)?r.category:'Main',notes:t(r.notes,500),check:r.check===true,missing:r.missing===true,gone:false},bad=[];
+  if(!o.title)bad.push('Enter the title.');
+  if(y){if(/^\d{4}$/.test(y)&&+y>=1890&&+y<=new Date().getFullYear()+1)o.year=+y;else bad.push('Enter the year as four digits, such as 1973.')}
+  if(c){if(/^\d{1,3}$/.test(c)&&+c>0)o.copies=+c;else bad.push('Copies must be a whole number, 1 or more.')}
+  return{o,bad};
+}
+// Reads typed lists: an artist in capitals, then "Title x2-1972-good x1-fair x1" lines.
+const ONE='(?:new not opened|new sealed|not opened|not playable|sealed|excellent|new|good ?\\+|goo[dg]?|fair|fai|poor)',PAIR=`(?:(?:good|goog|fair|poor)\\s*[-/]?\\s*(?:good|fair|poor)|${ONE})(?=x\\s?\\d|[^a-z]|$)`,SEG=new RegExp(`(${PAIR})(?:\\s*x\\s?(\\d+))?`,'gi');
+function grade(s){
+  s=s.toLowerCase().replace(/goog|goo\b/g,'good').replace(/\bfai\b/,'fair');
+  if(/opened|sealed/.test(s))return'Sealed';if(/playable/.test(s))return'Not playable';if(/new/.test(s))return'New';if(/excel/.test(s))return'Excellent';if(/\+/.test(s))return'Good +';
+  const g=/good/.test(s),f=/fair/.test(s),p=/poor/.test(s);return g&&f?'Good to fair':f&&p?'Fair to poor':g?'Good':f?'Fair':'Poor';
+}
+function parseList(text,category){
+  let artist='';const out=[];
+  for(const raw of text.split(/\r?\n/)){
+    let l=plain(raw).slice(0,400).replace(/\s*\((?:[sg]|jb)\)?(?=$|\s|\()/gi,'').replace(/^\\\s*|[\\.]+$/g,'').trim();if(!l)continue;
+    const r={artist,category,title:'',year:'',check:false},notes=[];let total=0,rest='',m;
+    l=l.replace(/\(\s*(\w+)\s+record\s*\)/i,(_,c)=>{r.color=c[0].toUpperCase()+c.slice(1).toLowerCase();return''});
+    l=l.replace(/\s*-?\s*\(?picture (?:album|dis[ck]|record)\)?/i,()=>{r.color='Picture disc';return''});
+    if(m=l.match(/^(.*?)\s*-\s*(\d{1,2})\/(\d\d)(?=\D|$)(.*)$/)){l=m[1];rest=m[4];r.year='19'+m[3];notes.push('Released '+m[2]+'/'+m[3])}
+    else if(m=l.match(/^(.*\S)\s*-?\s*((?:19|20)\d\d)(?!\d)(.*)$/)){l=m[1];r.year=m[2];rest=m[3]}
+    else if(m=l.match(new RegExp(`^(.*?\\S)\\s*-\\s*(${PAIR}.*)$`,'i'))){l=m[1];rest=m[2]}
+    else if(l===l.toUpperCase()&&/[A-Z]/.test(l)){artist=l.toLowerCase().replace(/(^|[\s\-.(\/&"])([a-z])/g,(_,a,b)=>a+b.toUpperCase()).replace(/ (And|Of|The|On|To)(?= )/g,x=>x.toLowerCase());continue}
+    if(r.year&&!/[a-z]/i.test(rest)&&(m=l.match(new RegExp(`^(.*\\S)\\s*-\\s*(${PAIR})\\s*-?$`,'i')))){l=m[1];rest=m[2]}
+    l=l.replace(/[\s-]*\(?x\s?(\d)\)?[\s.-]*$/,(_,n)=>{total=+n;return''}).replace(/[\s-]+$/,'');
+    rest=rest.replace(/^[\s-]*\(?x\s?(\d)\)?(?!\d)/,(_,n)=>{total=+n;return''});
+    const seg=[];rest=rest.replace(SEG,(_,g,n)=>{seg.push([grade(g),n?+n:0]);return'|'});
+    for(const x of rest.split('|')){const v=x.replace(/^[\s\-=]+|[\s\-=]+$/g,'').replace(/^\((.*)\)$/,'$1');if(/[a-z0-9]/i.test(v)&&v!=='both')notes.push(v)}
+    if(seg.length&&(m=l.match(new RegExp(`^(.*\\S)-(${PAIR})$`,'i')))&&/^(good|goog|fair|poor)/.test(m[2])){l=m[1];r.check=true;notes.push('List also says '+m[2])}
+    if(seg.length===1&&!seg[0][1]&&(m=notes.findIndex(x=>/^x\s?\d$/.test(x)))>=0){total=+notes[m].slice(1);notes.splice(m,1)}
+    if((m=notes.findIndex(x=>/^(missing|mia)$/i.test(x)))>=0){r.missing=true;notes.splice(m,1)}
+    r.title=l;if(!seg.length)seg.push(['',0]);
+    const sum=seg.length>1?seg.reduce((n,s)=>n+(s[1]||1),0):0;
+    if(sum&&total&&sum!==total){r.check=true;notes.push('List says '+total+' copies')}
+    if(!r.year&&!seg[0][0])r.check=true;
+    for(const s of seg)out.push({...r,condition:s[0],copies:seg.length>1?s[1]||1:s[1]||total||1,notes:notes.join('. ')});
+  }
+  return out;
+}
+</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),low=s=>s.toLowerCase();
+const key=s=>low(s).replace(/^the /,''),VA="Various artists",an=r=>r.artist||VA,cmp=(a,b)=>key(a).localeCompare(key(b)),pl=(n,w)=>n+' '+w+(n===1?'':'s'),yr=r=>r.year||9999;
+const same=(a,b)=>low(an(a))===low(an(b))&&low(a.title)===low(b.title)&&a.year===b.year;
+// Artists that start with a number file under the spelled-out word: 38 Special as Thirty Eight, 5th Dimension as Fifth.
+const N1=' one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),N10='  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const ORD={one:'first',two:'second',three:'third',five:'fifth',eight:'eighth',nine:'ninth',twelve:'twelfth'};
+const spell=s=>key(s).replace(/^(\d{1,2})(st|nd|rd|th)?(?![\da-z])/,(m,d,o)=>{const n=+d;if(!n)return m;const w=n<20?N1[n]:(N10[n/10|0]+' '+N1[n%10]).trim();return o?w.replace(/\w+$/,x=>ORD[x]||x.replace(/y$/,'ie')+'th'):w});
+const cmpA=(a,b)=>spell(a).localeCompare(spell(b));
+let recs=[],db=null,dl=null,loaded=false,editing=null,armed=false,dupOk=false,shown=100,last=null,busy=false,tm;
+const S={tab:'artist',artist:null,cat:''},FL=['qa','q','fc','fv','y1','y2','so','fd','fk','fi'],EF=['artist','title','year','cond','copies','color','cat','notes','check','missing'].map(x=>'e-'+x);
+const val=e=>e.type==='checkbox'?e.checked:e.value,put=(e,v)=>{if(e.type==='checkbox')e.checked=!!v;else e.value=v??''};
+const opts=(e,a)=>{const v=e.value,h=a.map(([x,t])=>`<option value="${esc(x)}">${esc(t)}</option>`).join('');if(e._h!==h){e._h=h;e.innerHTML=h;e.value=v;if(e.selectedIndex<0)e.selectedIndex=0}};
+opts($('fc'),[['','Any'],...CONDS.map(c=>[c,c]),['-','Not recorded']]);
+opts($('fv'),[['','Any'],['*','Any color but black'],...Object.keys(COLORS).map(c=>[c,c])]);
+opts($('e-cond'),[['','Not recorded'],...CONDS.map(c=>[c,c])]);
+opts($('e-color'),Object.keys(COLORS).map(c=>[c,c]));
+for(const i of['e-cat','pc'])opts($(i),CATS.map(c=>[c,c]));
+const row=(r,a)=>{
+  const bits=[r.condition||'Condition not recorded',r.color!=='Black'&&r.color+' vinyl',r.category!=='Main'&&r.category].filter(Boolean).map(esc);
+  if(r.copies>1)bits.push(`<em>${r.copies} copies</em>`);if(r.missing)bits.push('<em class="mi">Missing</em>');if(r.check)bits.push('<em>Check</em>');if(window.VIEW&&r.notes)bits.push(esc(r.notes));
+  return `<li><button data-id="${esc(r.id)}"><i class="d" style="--c:${COLORS[r.color]||COLORS.Black}"></i><div><strong>${esc(r.title)}</strong><span>${a?esc(an(r))+' · ':''}${bits.join(' · ')}</span></div><span class="y">${r.year||''}</span></button></li>`};
+const flat=s=>low(plain(s)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/['.]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const far=(a,b,m)=>{if(Math.abs(a.length-b.length)>m)return false;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(Math.min(...c)>m)return false;p=c}return p[b.length]<=m};
+const SKIP=new Set(['the','a','an','and','of','in','on','to']);
+function find(q){const W=flat(q).split(' ').filter(Boolean),K=W.filter(w=>!SKIP.has(w)),V=K.length?K:W;if(!V.length)return{hit:[],near:[]};
+  const J=flat(q).replace(/ /g,'');const hit=[],near=[];for(const r of recs){r._t??=flat(an(r)+' '+r.title);r._w??=r._t.split(' ');if(V.every(w=>r._t.includes(w))||(J.length>3&&r._t.replace(/ /g,'').includes(J)))hit.push(r);else if(V.every(w=>r._t.includes(w)||(w.length>2&&r._w.some(x=>x.length>2&&far(w,x,w.length>6?2:1)))))near.push(r)}
+  return{hit,near}}
+function groups(){const m=new Map;for(const r of recs){const k=low(an(r));m.has(k)?m.get(k).push(r):m.set(k,[r])}return[...m.values()].sort((a,b)=>cmpA(an(a[0]),an(b[0])))}
+const span=g=>{const y=g.map(r=>r.year).filter(Boolean);if(!y.length)return'';const a=Math.min(...y),b=Math.max(...y);return a===b?''+a:a+' to '+b},cop=g=>g.reduce((n,r)=>n+r.copies,0);
+function draw(){
+  const G=groups(),cc=c=>cop(recs.filter(r=>r.category===c));
+  $('cats').innerHTML=['',...CATS].map(c=>`<button type="button" id="c-${low(c).replace(/[^a-z]/g,'')||'all'}" data-c="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c||'All')}<small>${c?cc(c):cop(recs)}</small></button>`).join('');
+  for(const t of['artist','details']){$('t-'+t).setAttribute('aria-selected',S.tab===t);$('p-'+t).hidden=S.tab!==t||(loaded&&!recs.length)}
+  $('empty').hidden=!loaded||recs.length>0;
+  if(loaded)$('sum').textContent=recs.length?pl(cop(recs),'record')+' by '+pl(G.filter(g=>g[0].artist).length,'artist'):'Nothing added yet';
+  $('add').disabled=$('paste').disabled=!loaded||!db;$('csv').hidden=!dl||!recs.length;
+  $('al').innerHTML=G.map(g=>`<option value="${esc(an(g[0]))}">`).join('');
+  const raw=$('qa').value.trim(),q=flat(raw);let L=G.filter(g=>flat(an(g[0])).includes(q)||(q.length>3&&flat(an(g[0])).replace(/ /g,'').includes(q.replace(/ /g,'')))||spell(an(g[0])).includes(q)),g=S.artist!=null&&G.find(g=>low(an(g[0]))===S.artist);
+  if(S.artist!=null&&!g)S.artist=null;
+  const F=q&&!g?find(raw):{hit:[],near:[]},inL=new Set(L.flat()),alb=F.hit.filter(r=>!inL.has(r)),by=(x,y)=>cmpA(an(x),an(y))||yr(x)-yr(y)||cmp(x.title,y.title);
+  if(!g&&q&&L.length===1&&!alb.length)g=L[0];
+  $('who').hidden=!g;$('artists').hidden=!!g;
+  if(g){$('wn').textContent=an(g[0]);$('ws').textContent=[pl(cop(g),'record'),span(g)].filter(Boolean).join(', ');$('ra').innerHTML=[...g].sort((a,b)=>yr(a)-yr(b)||cmp(a.title,b.title)).map(r=>row(r)).join('')}
+  else $('artists').innerHTML=L.map(g=>`<li><button data-a="${esc(low(an(g[0])))}"><div>${esc(an(g[0]))}<small>${span(g)}</small></div><b>${cop(g)}</b></button></li>`).join('');
+  const list=a=>`<ul class="recs">${a.sort(by).slice(0,60).map(r=>row(r,1)).join('')}</ul>`+(a.length>60?'<p class="hint">Showing the first 60. Type more to narrow it down.</p>':'');
+  $('al2').innerHTML=!loaded||!q||g?'':alb.length?`<h2>${alb.length===1?'1 album':alb.length+' albums'}</h2>`+list(alb):L.length?'':F.near.length?`<h2 class="no">No exact match</h2><p>These are close. Check the spelling before you buy.</p>`+list(F.near):`<h2 class="no">Not in the collection</h2><p>Nothing here matches “${esc(raw)}”.</p>`;
+  const t=low(plain($('q').value)),c=$('fc').value,v=$('fv').value,Y=i=>/^\d{4}$/.test($(i).value)?+$(i).value:0,a=Y('y1'),b=Y('y2'),so=$('so').value;
+  const R=recs.filter(r=>(!t||low(r.title+' '+r.notes+' '+r.artist).includes(t))&&(!c||(c==='-'?!r.condition:r.condition===c))&&(!v||(v==='*'?r.color!=='Black':r.color===v))&&(!S.cat||r.category===S.cat)&&(!a||r.year>=a)&&(!b||(r.year&&r.year<=b))&&(!$('fd').checked||r.copies>1)&&(!$('fk').checked||r.check)&&(!$('fi').checked||r.missing));
+  const byA=(x,y)=>cmpA(an(x),an(y))||yr(x)-yr(y)||cmp(x.title,y.title);
+  R.sort({artist:byA,title:(x,y)=>cmp(x.title,y.title)||byA(x,y),old:(x,y)=>yr(x)-yr(y)||byA(x,y),new:(x,y)=>(y.year||0)-(x.year||0)||byA(x,y)}[so]);
+  $('dn').textContent=R.length?pl(cop(R),'record'):loaded?'Nothing matches. Try fewer filters.':'';$('rd').innerHTML=R.slice(0,shown).map(r=>row(r,1)).join('');$('more').hidden=R.length<=shown;
+}
+const fail=e=>e?.msg?e.msg:e?.code==='quota_exceeded'?'Storage is full, so this was not saved.':e?.code==='invalid_argument'?'You can view this collection but not change it.':'That did not save. Check your connection and try again.';
+const show=t=>{$('err').textContent=t;$('err').hidden=!t};
+function toast(t,u){last=u||null;$('toast').firstChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
+function openEd(r,f){
+  editing=r?.id||null;armed=dupOk=false;$('eh').textContent=editing?'Edit record':'Add a record';$('del').hidden=!editing;$('del').textContent='Delete';$('save').textContent='Save';$('em').textContent='';
+  const d=f||(r?[r.artist,r.title,r.year,r.condition,r.copies,r.color,r.category,r.notes,r.check,r.missing]:[S.tab==='artist'&&!$('who').hidden&&$('wn').textContent!==VA?$('wn').textContent:'','','','','1','Black',S.tab==='details'&&S.cat||'Main','',false,false]);
+  EF.forEach((i,n)=>put($(i),d[n]));if(!$('ed').open)$('ed').showModal();
+}
+// Records sit on 16 shelves, so the whole collection loads at once. A save sends one record; a delete marks it gone.
+const newId=()=>{const u=crypto.randomUUID();return u[0]+'-'+u.slice(1)};
+const store=items=>{const by={};for(const[id,o]of items)(by[id[0]]??={})[id]=o;return by};
+const save=(id,o)=>db.doc('shelves/s'+id[0]).update({r:{[id]:o}});
+const read=()=>clean({artist:$('e-artist').value,title:$('e-title').value,year:$('e-year').value,condition:$('e-cond').value,copies:$('e-copies').value,color:$('e-color').value,category:$('e-cat').value,notes:$('e-notes').value,check:$('e-check').checked,missing:$('e-missing').checked});
+$('ef').onsubmit=async e=>{e.preventDefault();if(busy)return;const{o,bad}=read();
+  if(bad.length)return void($('em').textContent=bad.join(' '));
+  if(!editing&&!dupOk&&recs.some(r=>same(r,o))){dupOk=true;$('save').textContent='Add it anyway';return void($('em').textContent='You already have this one, listed under '+recs.find(r=>same(r,o)).category+'.')}
+  busy=true;$('save').disabled=true;const was=editing;
+  try{await save(was||newId(),o);$('ed').close();toast(was?'Changes saved':o.title+' added')}catch(x){$('em').textContent=fail(x)}
+  busy=false;$('save').disabled=false};
+$('ef').oninput=()=>{$('em').textContent='';dupOk=false;$('save').textContent='Save'};
+$('del').onclick=async()=>{if(!armed){armed=true;$('del').textContent='Tap again to delete';return}if(busy)return;busy=true;
+  const r=recs.find(r=>r.id===editing);try{await save(editing,{gone:true});$('ed').close();if(r)toast(r.title+' deleted',r)}catch(x){$('em').textContent=fail(x)}busy=false};
+$('undo').onclick=async()=>{const r=last;if(!r)return;last=null;const{id}=r;try{await save(id,clean(r).o);toast('Record restored')}catch(x){toast(fail(x),r)}};
+let batch=[];
+function prev(){batch=[];const P=parseList($('pt').value,$('pc').value);let no=0,dup=0;
+  const h=P.map(p=>{const{o,bad}=clean(p);let s='';if(bad.length){no++;s=bad.join(' ')}else if([...recs,...batch].some(r=>same(r,o)&&r.condition===o.condition&&r.category===o.category)){dup++;s='Already listed, skipped'}else batch.push(o);
+    return `<div><b>${esc(o.title)}</b> ${esc([an(o),o.year,o.condition,o.copies>1&&o.copies+' copies',o.missing&&'Missing',o.notes].filter(Boolean).join(' · '))} <span class="${s?'bad':''}">${esc(s)}</span></div>`});
+  $('pp').innerHTML=h.join('');$('ps').disabled=!batch.length||busy;$('ps').textContent=batch.length?'Add '+pl(batch.length,'record'):'Add records';
+  $('pm').textContent=no?pl(no,'line')+' will be left out. See the reasons above.':''}
+$('pt').oninput=$('pc').onchange=prev;
+$('pf').onsubmit=async e=>{e.preventDefault();if(busy||!batch.length)return;busy=true;$('ps').disabled=true;$('pt').disabled=true;const todo=batch.slice();let n=0,er=null;
+  for(const[k,part]of [['0',Object.fromEntries(todo.map(o=>[newId(),o]))]]){let t=0;for(;;){try{await db.doc('shelves/s'+k).update({r:part});n+=Object.keys(part).length;break}catch(x){if(++t<5&&['resource_exhausted','unavailable'].includes(x?.code)){await new Promise(r=>setTimeout(r,1000*2**t));continue}er=x;break}}if(er)break;$('ps').textContent=`Added ${n} of ${todo.length}`}
+  busy=false;$('pt').disabled=false;
+  if(er){prev();$('pm').textContent=`${n} of ${todo.length} added. ${fail(er)}`}else{$('pt').value='';prev();$('pd').close();toast(pl(n,'record')+' added')}};
+$('paste').onclick=()=>{prev();$('pd').showModal()};$('add').onclick=()=>openEd();
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+for(const t of['artist','details'])$('t-'+t).onclick=()=>{S.tab=t;draw()};
+for(const i of FL)$(i).addEventListener('input',()=>{if(i==='qa')S.artist=null;shown=100;draw()});
+$('dform').onsubmit=e=>e.preventDefault();$('clr').onclick=()=>{$('dform').reset();S.cat='';shown=100;draw()};$('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;shown=100;const i=b.id;draw();$(i).focus()};$('more').onclick=()=>{shown+=100;draw()};
+$('back').onclick=()=>{S.artist=null;$('qa').value='';draw()};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-id],[data-a]');if(!b)return;if('a'in b.dataset){S.artist=b.dataset.a;draw();$('who').scrollIntoView({block:'nearest'})}else if(db&&!window.VIEW)openEd(recs.find(r=>r.id===b.dataset.id))});
+$('csv').onclick=async()=>{const c=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['category','artist','title','year','condition','copies','color','missing','notes'];
+  try{await dl.save({filename:'marks-records.csv',data:'\ufeff'+[K,...[...recs].sort((a,b)=>cmpA(an(a),an(b))||yr(a)-yr(b)).map(r=>K.map(k=>k==='missing'?(r.missing?'Yes':''):r[k]))].map(r=>r.map(c).join(',')).join('\r\n')})}catch{}};
+function start(d){
+  if(d?.f)FL.forEach((i,n)=>put($(i),d.f[n]));if(d?.S)Object.assign(S,d.S);draw();
+  if(d?.pt!=null){$('pt').value=d.pt;$('pd').showModal()}
+  let pend=d?.ed;const use=window.claude?.use;if(!use){$('sum').textContent='';return show('Open this page in Claude to see your saved records.')}
+  let tmr=setTimeout(()=>show('Still loading the records.'),10000);
+  use('downloads').then(x=>{dl=x;draw()},()=>{});
+  use('db').then(x=>{if(!x){clearTimeout(tmr);$('sum').textContent='';return show('Your saved records are not available here. Sign in to Claude and reopen the page.')}
+    db=x;db.collection('shelves').onSnapshot(s=>{
+      if(s.metadata.fromCache&&!s.docs.length)return;
+      recs=s.docs.flatMap(d=>Object.entries(d.data()?.r||{}).filter(([id,r])=>r&&!r.gone&&id[0]===d.id[1]).map(([id,r])=>({...clean(r).o,id})));if(!s.metadata.fromCache){loaded=true;clearTimeout(tmr);show('')}draw();
+      if(loaded&&pend){const p=pend;pend=null;openEd(p.id?{id:p.id}:null,p.v)}if($('pd').open&&!busy)prev();
+    },()=>{clearTimeout(tmr);loaded=false;draw();show('Could not load the records. Check your connection and reopen the page.')})
+  },()=>{clearTimeout(tmr);show('Your saved records could not be loaded.')});
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S:{...S},f:FL.map(i=>val($(i))),ed:$('ed').open?{id:editing,v:EF.map(i=>val($(i)))}:null,pt:$('pd').open?$('pt').value:null}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}</script></body></html>
